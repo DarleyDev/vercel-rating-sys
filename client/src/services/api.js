@@ -73,9 +73,16 @@ export const ratingsAPI = {
   getByEmployee: (employeeId) => api.get(`/ratings?employee=${employeeId}`),
   getByEmployeeAndMonth: (employeeId, year, month) =>
     api.get(`/ratings?employee=${employeeId}&year=${year}&month=${month}`),
+  getByEmployeeAndRange: (employeeId, periodStart, periodEnd) =>
+    api.get('/ratings', { params: { employee: employeeId, periodStart, periodEnd } }),
   create: (data) => api.post('/ratings', data),
   update: (id, data) => api.put(`/ratings/${id}`, data),
   delete: (id) => api.delete(`/ratings/${id}`),
+};
+
+export const kpiAPI = {
+  getPeriods: () => api.get('/kpi/periods'),
+  getLeaderboard: (period) => api.get('/kpi/leaderboard', { params: period ? { period } : {} }),
 };
 
 export const seedAPI = {

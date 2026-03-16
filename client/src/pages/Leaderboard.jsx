@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { FiTrendingUp, FiAward, FiUsers, FiFilter, FiDownload } from 'react-icons/fi';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, LineChart, Line, PieChart, Pie, Cell } from 'recharts';
-import { employeesAPI, ratingsAPI } from '../services/api';
+import { kpiAPI } from '../services/api';
 
 const Leaderboard = () => {
   const [employees, setEmployees] = useState([]);
@@ -9,7 +9,11 @@ const Leaderboard = () => {
   const [analytics, setAnalytics] = useState({});
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState('all');
-  const [timeRange, setTimeRange] = useState('all');
+  const [periods, setPeriods] = useState([]);
+  const [selectedPeriod, setSelectedPeriod] = useState(() => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+  });
 
   useEffect(() => {
     fetchData();
@@ -17,46 +21,43 @@ const Leaderboard = () => {
 
   const fetchData = async () => {
     try {
-      const [employeesRes, ratingsRes] = await Promise.all([
-        employeesAPI.getAll(),
-        ratingsAPI.getAll()
-      ]);
+      const periodsRes = await kpiAPI.getPeriods();
+      const availablePeriods = Array.isArray(periodsRes.data) ? periodsRes.data : [];
+      setPeriods(availablePeriods);
       
-      const employeesData = employeesRes.data;
-      const ratingsData = ratingsRes.data;
+      // periods приходят в хронологическом порядке (старые → новые), берём последний как актуальный
+      const defaultPeriod = availablePeriods.length > 0 ? availablePeriods[availablePeriods.length - 1] : selectedPeriod;
+      const periodToLoad = availablePeriods.includes(selectedPeriod) ? selectedPeriod : defaultPeriod;
+      setSelectedPeriod(periodToLoad);
+      const leaderboardRes = await kpiAPI.getLeaderboard(periodToLoad);
+      const employeesData = Array.isArray(leaderboardRes.data) ? leaderboardRes.data : [];
       
-      // Calculate department analytics
+      // Calculate department analytics (KPI %)
       const deptMap = {};
       employeesData.forEach(emp => {
-        if (!deptMap[emp.department]) {
-          deptMap[emp.department] = {
-            name: emp.department,
-            count: 0,
-            totalRating: 0,
-            avgRating: 0,
-            employees: []
-          };
+        const deptName = emp.department || '(без отдела)';
+        if (!deptMap[deptName]) {
+          deptMap[deptName] = { name: deptName, count: 0, totalKpi: 0, avgKpiPercent: 0 };
         }
-        deptMap[emp.department].count++;
-        deptMap[emp.department].totalRating += emp.averageRating || 0;
-        deptMap[emp.department].employees.push(emp);
+        deptMap[deptName].count++;
+        deptMap[deptName].totalKpi += emp.kpiPercent || 0;
       });
-      
       const departmentsData = Object.values(deptMap).map(dept => ({
         ...dept,
-        avgRating: dept.count > 0 ? dept.totalRating / dept.count : 0
+        avgKpiPercent: dept.count > 0 ? dept.totalKpi / dept.count : 0
       }));
       
       setEmployees(employeesData);
       setDepartments(departmentsData);
       
-      // Calculate overall analytics
-      const totalRatings = ratingsData.length;
-      const avgRating = employeesData.reduce((sum, emp) => sum + (emp.averageRating || 0), 0) / employeesData.length;
+      const totalMetrics = employeesData.reduce((sum, emp) => sum + (emp.metricsCount || 0), 0);
+      const avgKpi = employeesData.length > 0
+        ? employeesData.reduce((sum, emp) => sum + (emp.kpiPercent || 0), 0) / employeesData.length
+        : 0;
       
       setAnalytics({
-        totalRatings,
-        avgRating: avgRating.toFixed(2),
+        totalMetrics,
+        avgKpiPercent: avgKpi.toFixed(1),
         totalEmployees: employeesData.length,
         totalDepartments: departmentsData.length
       });
@@ -68,14 +69,58 @@ const Leaderboard = () => {
     }
   };
 
+  useEffect(() => {
+    const load = async () => {
+      try {
+        setLoading(true);
+        const leaderboardRes = await kpiAPI.getLeaderboard(selectedPeriod);
+        const employeesData = Array.isArray(leaderboardRes.data) ? leaderboardRes.data : [];
+
+        const deptMap = {};
+        employeesData.forEach(emp => {
+          const deptName = emp.department || '(без отдела)';
+          if (!deptMap[deptName]) {
+            deptMap[deptName] = { name: deptName, count: 0, totalKpi: 0, avgKpiPercent: 0 };
+          }
+          deptMap[deptName].count++;
+          deptMap[deptName].totalKpi += emp.kpiPercent || 0;
+        });
+        const departmentsData = Object.values(deptMap).map(dept => ({
+          ...dept,
+          avgKpiPercent: dept.count > 0 ? dept.totalKpi / dept.count : 0
+        }));
+
+        setEmployees(employeesData);
+        setDepartments(departmentsData);
+
+        const totalMetrics = employeesData.reduce((sum, emp) => sum + (emp.metricsCount || 0), 0);
+        const avgKpi = employeesData.length > 0
+          ? employeesData.reduce((sum, emp) => sum + (emp.kpiPercent || 0), 0) / employeesData.length
+          : 0;
+
+        setAnalytics({
+          totalMetrics,
+          avgKpiPercent: avgKpi.toFixed(1),
+          totalEmployees: employeesData.length,
+          totalDepartments: departmentsData.length
+        });
+      } catch (e) {
+        console.error('Error fetching leaderboard data:', e);
+      } finally {
+        setLoading(false);
+      }
+    };
+    if (selectedPeriod) load();
+  }, [selectedPeriod]);
+
   const getFilteredEmployees = () => {
     let filtered = [...employees];
     
     if (filter !== 'all') {
-      filtered = filtered.filter(emp => emp.department === filter);
+      filtered = filtered.filter(emp => (emp.department || '(без отдела)') === filter);
     }
     
-    return filtered.sort((a, b) => (b.averageRating || 0) - (a.averageRating || 0));
+    return filtered.sort((a, b) => (b.kpiPercent || 0) - (a.kpiPercent || 0));
   };
 
   const getRankIcon = (rank) => {
@@ -86,10 +131,10 @@ const Leaderboard = () => {
   };
 
   const getRatingColor = (rating) => {
-    if (rating >= 9) return 'text-green-600';
-    if (rating >= 8) return 'text-blue-600';
-    if (rating >= 7) return 'text-yellow-600';
-    if (rating >= 6) return 'text-orange-600';
+    if (rating >= 90) return 'text-green-600';
+    if (rating >= 80) return 'text-blue-600';
+    if (rating >= 70) return 'text-yellow-600';
+    if (rating >= 60) return 'text-orange-600';
     return 'text-red-600';
   };
 
@@ -101,7 +146,7 @@ const Leaderboard = () => {
   };
 
   const exportData = () => {
-    const headers = ['Rank', 'Name', 'Position', 'Department', 'KPI', 'Показателей KPI'];
+    const headers = ['Ранг', 'ФИО', 'Должность', 'Отдел', 'KPI, %', 'Показателей KPI', 'Период'];
     const rows = [
       headers.map(escapeCsvCell).join(','),
       ...getFilteredEmployees().map((emp, index) =>
@@ -110,8 +155,9 @@ const Leaderboard = () => {
           emp.name,
           emp.position ?? '',
           emp.department ?? '',
-          emp.averageRating?.toFixed(2) || '0.00',
-          emp.ratings?.length || 0
+          (emp.kpiPercent ?? 0).toFixed(1),
+          emp.metricsCount ?? 0,
+          emp.period ?? selectedPeriod
         ].map(escapeCsvCell).join(',')
       )
     ];
@@ -172,8 +218,8 @@ const Leaderboard = () => {
         <div className="card bg-gradient-to-br from-green-50 to-green-100 border-l-4 border-green-500">
           <div className="flex items-center justify-between">
             <div>
-              <h3 className="text-2xl font-bold text-green-900">{analytics.avgRating}</h3>
-              <p className="text-green-700">Выполнение KPI</p>
+              <h3 className="text-2xl font-bold text-green-900">{analytics.avgKpiPercent}%</h3>
+              <p className="text-green-700">KPI за период</p>
             </div>
             <FiAward className="text-3xl text-green-500" />
           </div>
@@ -182,7 +228,7 @@ const Leaderboard = () => {
         <div className="card bg-gradient-to-br from-purple-50 to-purple-100 border-l-4 border-purple-500">
           <div className="flex items-center justify-between">
             <div>
-              <h3 className="text-2xl font-bold text-purple-900">{analytics.totalRatings}</h3>
+              <h3 className="text-2xl font-bold text-purple-900">{analytics.totalMetrics}</h3>
               <p className="text-purple-700">Показателей KPI</p>
             </div>
             <FiTrendingUp className="text-3xl text-purple-500" />
@@ -224,14 +270,17 @@ const Leaderboard = () => {
               Период
             </label>
             <select
-              value={timeRange}
-              onChange={(e) => setTimeRange(e.target.value)}
+              value={selectedPeriod}
+              onChange={(e) => setSelectedPeriod(e.target.value)}
               className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
             >
-              <option value="all">Все время</option>
-              <option value="month">Последний месяц</option>
-              <option value="quarter">Последний квартал</option>
-              <option value="year">Последний год</option>
+              {periods.length === 0 ? (
+                <option value={selectedPeriod}>{selectedPeriod}</option>
+              ) : (
+                periods.map(p => (
+                  <option key={p} value={p}>{p}</option>
+                ))
+              )}
             </select>
           </div>
         </div>
@@ -246,9 +295,9 @@ const Leaderboard = () => {
             <BarChart data={departments}>
               <CartesianGrid strokeDasharray="3 3" />
               <XAxis dataKey="name" angle={-45} textAnchor="end" height={80} />
-              <YAxis domain={[0, 10]} />
-              <Tooltip />
-              <Bar dataKey="avgRating" fill="#1e3a8a" />
+              <YAxis domain={[0, 100]} />
+              <Tooltip formatter={(v) => [`${Number(v).toFixed(1)}%`, 'KPI']} />
+              <Bar dataKey="avgKpiPercent" fill="#1e3a8a" />
             </BarChart>
           </ResponsiveContainer>
         </div>
@@ -301,13 +350,10 @@ const Leaderboard = () => {
                     Отдел
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Выполнение KPI
+                    KPI за месяц
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                     Показателей KPI
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Тренд
                   </th>
                 </tr>
               </thead>
@@ -321,38 +367,32 @@ const Leaderboard = () => {
                         </span>
                       </div>
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
+                    <td className="px-6 py-4">
                       <div>
                         <div className="text-sm font-medium text-gray-900">{employee.name}</div>
-                        <div className="text-sm text-gray-500">{employee.position}</div>
+                        <div className="text-sm text-gray-500 break-words">{employee.position}</div>
                       </div>
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
+                    <td className="px-6 py-4">
                       <span className="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-blue-100 text-blue-800">
-                        {employee.department}
+                        {employee.department || '(без отдела)'}
                       </span>
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
+                    <td className="px-6 py-4">
                       <div className="flex items-center">
-                        <span className={`text-lg font-bold ${getRatingColor(employee.averageRating)}`}>
-                          {employee.averageRating?.toFixed(2) || '0.00'}
+                        <span className={`text-lg font-bold ${getRatingColor(employee.kpiPercent || 0)}`}>
+                          {(employee.kpiPercent ?? 0).toFixed(1)}%
                         </span>
                         <div className="ml-3 w-16 bg-gray-200 rounded-full h-2">
                           <div 
                             className="bg-blue-600 h-2 rounded-full" 
-                            style={{ width: `${(employee.averageRating || 0) * 10}%` }}
+                            style={{ width: `${Math.max(0, Math.min(100, employee.kpiPercent || 0))}%` }}
                           ></div>
                         </div>
                       </div>
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                      {employee.ratings?.length || 0}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="flex items-center">
-                        <FiTrendingUp className="text-green-500 mr-1" />
-                        <span className="text-sm text-green-600">+0.5</span>
-                      </div>
+                    <td className="px-6 py-4 text-sm text-gray-500">
+                      {employee.metricsCount ?? 0}
                     </td>
                   </tr>
                 ))}

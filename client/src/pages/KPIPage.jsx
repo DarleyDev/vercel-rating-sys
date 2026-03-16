@@ -34,11 +34,16 @@ const KPIPage = () => {
   const [selectedEmployee, setSelectedEmployee] = useState('');
   const [values, setValues] = useState({});
   const [reviewer, setReviewer] = useState('');
-  const today = () => {
-    const d = new Date();
-    return `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}.${d.getFullYear()}`;
+  const ddmmyyyy = (d) =>
+    `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}.${d.getFullYear()}`;
+  const defaultRange = () => {
+    const now = new Date();
+    const start = new Date(now.getFullYear(), now.getMonth(), 1);
+    const end = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+    return { start: ddmmyyyy(start), end: ddmmyyyy(end) };
   };
-  const [periodDisplay, setPeriodDisplay] = useState(today);
+  const [periodStartDisplay, setPeriodStartDisplay] = useState(() => defaultRange().start);
+  const [periodEndDisplay, setPeriodEndDisplay] = useState(() => defaultRange().end);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [success, setSuccess] = useState(false);
@@ -89,11 +94,19 @@ const KPIPage = () => {
     setValues(initial);
   }, [selectedDepartment, criteria]);
 
-  // Загрузка сохранённых KPI только при валидной полной дате (ДД.ММ.ГГГГ), не при каждом вводе символа
+  const toYYYYMMDD = (dStr) => {
+    const parsed = parseDDMMYYYY(dStr);
+    if (!parsed) return null;
+    const [dd, mm, yy] = dStr.trim().split('.').map(Number);
+    return `${yy}-${String(mm).padStart(2, '0')}-${String(dd).padStart(2, '0')}`;
+  };
+
+  // Загрузка сохранённых KPI только при валидных датах периода
   useEffect(() => {
-    const parsed = parseDDMMYYYY(periodDisplay);
-    if (!selectedEmployee || !parsed) return;
-    ratingsAPI.getByEmployeeAndMonth(selectedEmployee, parsed.year, parsed.month)
+    const startIso = toYYYYMMDD(periodStartDisplay);
+    const endIso = toYYYYMMDD(periodEndDisplay);
+    if (!selectedEmployee || !startIso || !endIso) return;
+    ratingsAPI.getByEmployeeAndRange(selectedEmployee, startIso, endIso)
       .then((res) => {
         const list = res.data || [];
         setValues(prev => {
@@ -106,7 +119,7 @@ const KPIPage = () => {
         });
       })
       .catch(() => {});
-  }, [selectedEmployee, periodDisplay]);
+  }, [selectedEmployee, periodStartDisplay, periodEndDisplay]);
 
   const handleValueChange = (criteriaId, value) => {
     const v = value === '' ? '' : parseFloat(value);
@@ -123,9 +136,14 @@ const KPIPage = () => {
       alert('Укажите имя оценщика');
       return;
     }
-    const periodParsed = parseDDMMYYYY(periodDisplay);
-    if (!periodParsed) {
-      alert('Введите период в формате ДД.ММ.ГГГГ (например 01.02.2026)');
+    const startIso = toYYYYMMDD(periodStartDisplay);
+    const endIso = toYYYYMMDD(periodEndDisplay);
+    if (!startIso || !endIso) {
+      alert('Введите период в формате ДД.ММ.ГГГГ (например 10.02.2026)');
+      return;
+    }
+    if (new Date(endIso) < new Date(startIso)) {
+      alert('Дата "по" не может быть раньше даты "с"');
       return;
     }
     setSubmitting(true);
@@ -137,13 +155,16 @@ const KPIPage = () => {
           criteria: c._id,
           score: Number(values[c._id]),
           reviewer: reviewer.trim(),
-          period: periodDisplay.trim()
+          periodStart: startIso,
+          periodEnd: endIso
         })
       ));
       setSuccess(true);
       setSelectedEmployee('');
       setReviewer('');
-      setPeriodDisplay(today);
+      const def = defaultRange();
+      setPeriodStartDisplay(def.start);
+      setPeriodEndDisplay(def.end);
       const reset = {};
       criteriaInDept.forEach(c => { reset[c._id] = c.norm != null ? c.norm : ''; });
       setValues(reset);
@@ -228,24 +249,50 @@ const KPIPage = () => {
             </div>
             <div>
               <label className="block text-gray-700 text-sm font-bold mb-2">
-                <FiCalendar className="inline mr-1" /> Дата
+                <FiCalendar className="inline mr-1" /> Период (с)
               </label>
               <input
                 type="text"
                 inputMode="numeric"
                 placeholder="ДД.ММ.ГГГГ"
-                value={periodDisplay}
+                value={periodStartDisplay}
                 onChange={(e) => {
                   const v = e.target.value.replace(/\D/g, '').slice(0, 8);
                   let formatted = v.slice(0, 2);
                   if (v.length > 2) formatted += '.' + v.slice(2, 4);
                   if (v.length > 4) formatted += '.' + v.slice(4, 8);
-                  setPeriodDisplay(formatted);
+                  setPeriodStartDisplay(formatted);
                 }}
                 onBlur={(e) => {
                   const v = e.target.value.trim();
                   if (v && !parseDDMMYYYY(v)) {
-                    if (v.length >= 6) setPeriodDisplay(today());
+                    if (v.length >= 6) setPeriodStartDisplay(defaultRange().start);
+                  }
+                }}
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                maxLength={10}
+              />
+            </div>
+            <div>
+              <label className="block text-gray-700 text-sm font-bold mb-2">
+                <FiCalendar className="inline mr-1" /> Период (по)
+              </label>
+              <input
+                type="text"
+                inputMode="numeric"
+                placeholder="ДД.ММ.ГГГГ"
+                value={periodEndDisplay}
+                onChange={(e) => {
+                  const v = e.target.value.replace(/\D/g, '').slice(0, 8);
+                  let formatted = v.slice(0, 2);
+                  if (v.length > 2) formatted += '.' + v.slice(2, 4);
+                  if (v.length > 4) formatted += '.' + v.slice(4, 8);
+                  setPeriodEndDisplay(formatted);
+                }}
+                onBlur={(e) => {
+                  const v = e.target.value.trim();
+                  if (v && !parseDDMMYYYY(v)) {
+                    if (v.length >= 6) setPeriodEndDisplay(defaultRange().end);
                   }
                 }}
                 className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"

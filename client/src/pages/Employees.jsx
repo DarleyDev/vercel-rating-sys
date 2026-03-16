@@ -1,10 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { FiUsers, FiEdit2, FiTrash2, FiPlus, FiSearch, FiFilter } from 'react-icons/fi';
-import { employeesAPI } from '../services/api';
+import { employeesAPI, criteriaAPI } from '../services/api';
 
 const Employees = () => {
   const [employees, setEmployees] = useState([]);
   const [filteredEmployees, setFilteredEmployees] = useState([]);
+  const [departments, setDepartments] = useState([]);
   const [loading, setLoading] = useState(true);
   const [fetchError, setFetchError] = useState(null);
   const [searchTerm, setSearchTerm] = useState('');
@@ -16,6 +17,7 @@ const Employees = () => {
     position: '',
     department: ''
   });
+  const [isCustomDepartment, setIsCustomDepartment] = useState(false);
 
   useEffect(() => {
     fetchEmployees();
@@ -29,8 +31,17 @@ const Employees = () => {
     setFetchError(null);
     setLoading(true);
     try {
-      const response = await employeesAPI.getAll();
-      const list = Array.isArray(response?.data) ? response.data : [];
+      const [employeesRes, criteriaRes] = await Promise.all([
+        employeesAPI.getAll(),
+        criteriaAPI.getAll()
+      ]);
+      const list = Array.isArray(employeesRes?.data) ? employeesRes.data : [];
+      const crit = Array.isArray(criteriaRes?.data) ? criteriaRes.data : [];
+      const deptList = [...new Set([
+        ...list.map(e => (e.department || '').trim()).filter(Boolean),
+        ...crit.map(c => (c.department || '').trim()).filter(Boolean),
+      ])].sort((a, b) => a.localeCompare(b, 'ru'));
+      setDepartments(deptList);
       setEmployees(list);
     } catch (error) {
       console.error('Error fetching employees:', error);
@@ -89,6 +100,7 @@ const Employees = () => {
       position: employee.position,
       department: employee.department
     });
+    setIsCustomDepartment(Boolean(employee.department) && !departments.includes(String(employee.department).trim()));
     setShowModal(true);
   };
 
@@ -104,7 +116,7 @@ const Employees = () => {
     }
   };
 
-  const departments = [...new Set(employees.map(emp => emp.department))];
+  // departments are loaded from employees + criteria for consistency
 
   if (loading) {
     return (
@@ -181,12 +193,6 @@ const Employees = () => {
                   Отдел
                 </th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Выполнение KPI
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Количество оценок
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                   Действия
                 </th>
               </tr>
@@ -204,22 +210,6 @@ const Employees = () => {
                     <span className="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-blue-100 text-blue-800">
                       {employee.department}
                     </span>
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <div className="flex items-center">
-                      <span className="text-sm text-gray-900 mr-2">
-                        {employee.averageRating?.toFixed(1) || '0.0'}
-                      </span>
-                      <div className="w-16 bg-gray-200 rounded-full h-2">
-                        <div 
-                          className="bg-blue-600 h-2 rounded-full" 
-                          style={{ width: `${(employee.averageRating || 0) * 10}%` }}
-                        ></div>
-                      </div>
-                    </div>
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                    {employee.ratings?.length || 0}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
                     <button
@@ -294,12 +284,33 @@ const Employees = () => {
                 <label className="block text-gray-700 text-sm font-bold mb-2">
                   Отдел
                 </label>
-                <input
-                  type="text"
-                  value={formData.department}
-                  onChange={(e) => setFormData({...formData, department: e.target.value})}
+                <select
+                  value={isCustomDepartment ? '__custom__' : (formData.department || '')}
+                  onChange={(e) => {
+                    const v = e.target.value;
+                    if (v === '__custom__') {
+                      setIsCustomDepartment(true);
+                      setFormData({ ...formData, department: formData.department || '' });
+                    } else {
+                      setIsCustomDepartment(false);
+                      setFormData({ ...formData, department: v });
+                    }
+                  }}
                   className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                />
+                >
+                  <option value="">(без отдела)</option>
+                  {departments.map(d => <option key={d} value={d}>{d}</option>)}
+                  <option value="__custom__">Другой отдел…</option>
+                </select>
+                {isCustomDepartment && (
+                  <input
+                    type="text"
+                    value={formData.department}
+                    onChange={(e) => setFormData({ ...formData, department: e.target.value })}
+                    className="mt-2 w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    placeholder="Введите название отдела"
+                  />
+                )}
               </div>
               <div className="flex justify-end gap-2">
                 <button

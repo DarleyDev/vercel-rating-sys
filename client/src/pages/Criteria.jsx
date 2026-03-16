@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { FiList, FiEdit2, FiTrash2, FiPlus, FiInfo } from 'react-icons/fi';
-import { criteriaAPI } from '../services/api';
+import { criteriaAPI, employeesAPI } from '../services/api';
 
 const Criteria = () => {
   const [criteria, setCriteria] = useState([]);
+  const [departments, setDepartments] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
   const [editingCriterion, setEditingCriterion] = useState(null);
@@ -17,6 +18,7 @@ const Criteria = () => {
     normDirection: 'more'
   });
   const [filterDepartment, setFilterDepartment] = useState('');
+  const [isCustomDepartment, setIsCustomDepartment] = useState(false);
 
   useEffect(() => {
     fetchCriteria();
@@ -24,8 +26,18 @@ const Criteria = () => {
 
   const fetchCriteria = async () => {
     try {
-      const response = await criteriaAPI.getAll();
-      setCriteria(response.data);
+      const [criteriaRes, employeesRes] = await Promise.all([
+        criteriaAPI.getAll(),
+        employeesAPI.getAll()
+      ]);
+      const crit = Array.isArray(criteriaRes?.data) ? criteriaRes.data : [];
+      const emps = Array.isArray(employeesRes?.data) ? employeesRes.data : [];
+      setCriteria(crit);
+      const deptList = [...new Set([
+        ...crit.map(c => (c.department || '').trim()).filter(Boolean),
+        ...emps.map(e => (e.department || '').trim()).filter(Boolean)
+      ])].sort((a, b) => a.localeCompare(b, 'ru'));
+      setDepartments(deptList);
       setLoading(false);
     } catch (error) {
       console.error('Error fetching criteria:', error);
@@ -63,6 +75,7 @@ const Criteria = () => {
       normUnit: criterion.normUnit || '',
       normDirection: criterion.normDirection || 'more'
     });
+    setIsCustomDepartment(Boolean(criterion.department) && !departments.includes(String(criterion.department).trim()));
     setShowModal(true);
   };
 
@@ -124,7 +137,7 @@ const Criteria = () => {
             className="w-full max-w-xs px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
           >
             <option value="">Все отделы</option>
-            {[...new Set(criteria.map(c => c.department).filter(Boolean))].sort().map(d => (
+            {departments.map(d => (
               <option key={d} value={d}>{d}</option>
             ))}
           </select>
@@ -249,13 +262,33 @@ const Criteria = () => {
               
               <div className="mb-4">
                 <label className="block text-gray-700 text-sm font-bold mb-2">Отдел (группа критериев)</label>
-                <input
-                  type="text"
-                  value={formData.department}
-                  onChange={(e) => setFormData({...formData, department: e.target.value})}
+                <select
+                  value={isCustomDepartment ? '__custom__' : (formData.department || '')}
+                  onChange={(e) => {
+                    const v = e.target.value;
+                    if (v === '__custom__') {
+                      setIsCustomDepartment(true);
+                      setFormData({ ...formData, department: formData.department || '' });
+                    } else {
+                      setIsCustomDepartment(false);
+                      setFormData({ ...formData, department: v });
+                    }
+                  }}
                   className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  placeholder="Напр. Отдел продаж, Бухгалтерия"
-                />
+                >
+                  <option value="">(без отдела)</option>
+                  {departments.map(d => <option key={d} value={d}>{d}</option>)}
+                  <option value="__custom__">Другой отдел…</option>
+                </select>
+                {isCustomDepartment && (
+                  <input
+                    type="text"
+                    value={formData.department}
+                    onChange={(e) => setFormData({ ...formData, department: e.target.value })}
+                    className="mt-2 w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    placeholder="Введите название отдела"
+                  />
+                )}
               </div>
               <div className="mb-4">
                 <label className="block text-gray-700 text-sm font-bold mb-2">Норма (целевое значение)</label>
