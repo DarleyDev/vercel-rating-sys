@@ -1,0 +1,331 @@
+import React, { useState, useEffect } from 'react';
+import { FiList, FiEdit2, FiTrash2, FiPlus, FiInfo } from 'react-icons/fi';
+import { criteriaAPI } from '../services/api';
+
+const Criteria = () => {
+  const [criteria, setCriteria] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [showModal, setShowModal] = useState(false);
+  const [editingCriterion, setEditingCriterion] = useState(null);
+  const [formData, setFormData] = useState({
+    name: '',
+    weight: 0.1,
+    description: '',
+    department: '',
+    norm: '',
+    normUnit: '',
+    normDirection: 'more'
+  });
+  const [filterDepartment, setFilterDepartment] = useState('');
+
+  useEffect(() => {
+    fetchCriteria();
+  }, []);
+
+  const fetchCriteria = async () => {
+    try {
+      const response = await criteriaAPI.getAll();
+      setCriteria(response.data);
+      setLoading(false);
+    } catch (error) {
+      console.error('Error fetching criteria:', error);
+      setLoading(false);
+    }
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    try {
+      if (editingCriterion) {
+        await criteriaAPI.update(editingCriterion._id, formData);
+      } else {
+        await criteriaAPI.create(formData);
+      }
+      
+      fetchCriteria();
+      setShowModal(false);
+      setEditingCriterion(null);
+      setFormData({ name: '', weight: 0.1, description: '', department: '', norm: '', normUnit: '', normDirection: 'more' });
+    } catch (error) {
+      console.error('Error saving criterion:', error);
+      alert('Ошибка при сохранении критерия');
+    }
+  };
+
+  const handleEdit = (criterion) => {
+    setEditingCriterion(criterion);
+    setFormData({
+      name: criterion.name,
+      weight: criterion.weight,
+      description: criterion.description || '',
+      department: criterion.department || '',
+      norm: criterion.norm ?? '',
+      normUnit: criterion.normUnit || '',
+      normDirection: criterion.normDirection || 'more'
+    });
+    setShowModal(true);
+  };
+
+  const handleDelete = async (id) => {
+    if (window.confirm('Вы уверены, что хотите удалить этот критерий? Все связанные оценки будут удалены.')) {
+      try {
+        await criteriaAPI.delete(id);
+        fetchCriteria();
+      } catch (error) {
+        console.error('Error deleting criterion:', error);
+        alert('Ошибка при удалении критерия');
+      }
+    }
+  };
+
+  const validateWeight = (value) => {
+    const num = parseFloat(value);
+    if (isNaN(num) || num < 0 || num > 1) {
+      return 'Вес должен быть числом от 0 до 1';
+    }
+    return '';
+  };
+
+  if (loading) {
+    return (
+      <div className="flex justify-center items-center h-64">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex justify-between items-center">
+        <div>
+          <h1 className="text-3xl font-bold text-business-navy flex items-center gap-2">
+            <FiList className="text-blue-600" />
+            Критерии
+          </h1>
+          <p className="text-business-slate">Критерии по отделам с нормами для расчёта KPI</p>
+        </div>
+        <button
+          onClick={() => setShowModal(true)}
+          className="btn-primary flex items-center gap-2"
+        >
+          <FiPlus />
+          Добавить критерий
+        </button>
+      </div>
+
+      {/* Filter by department */}
+      {criteria.length > 0 && (
+        <div className="card">
+          <label className="block text-sm font-bold text-gray-700 mb-2">Отдел</label>
+          <select
+            value={filterDepartment}
+            onChange={(e) => setFilterDepartment(e.target.value)}
+            className="w-full max-w-xs px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+          >
+            <option value="">Все отделы</option>
+            {[...new Set(criteria.map(c => c.department).filter(Boolean))].sort().map(d => (
+              <option key={d} value={d}>{d}</option>
+            ))}
+          </select>
+        </div>
+      )}
+
+      {/* Total Weight Warning */}
+      {criteria.length > 0 && (
+        <div className="card bg-amber-50 border-l-4 border-amber-500">
+          <div className="flex items-center gap-2">
+            <FiInfo className="text-amber-600" />
+            <div>
+              <p className="text-amber-800 font-semibold">
+                Сумма весов по отделам должна быть около 1.0 для корректного расчёта KPI
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Criteria List */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        {(filterDepartment ? criteria.filter(c => (c.department || '') === filterDepartment) : criteria).map((criterion) => (
+          <div key={criterion._id} className="card hover:shadow-lg transition-shadow">
+            <div className="flex justify-between items-start mb-4">
+              <div className="flex-1">
+                <div className="flex items-center gap-2 mb-1">
+                  <h3 className="text-lg font-semibold text-business-navy">
+                    {criterion.name}
+                  </h3>
+                  {criterion.department && (
+                    <span className="px-2 py-0.5 text-xs rounded bg-blue-100 text-blue-800">{criterion.department}</span>
+                  )}
+                </div>
+                <p className="text-business-slate text-sm mb-3">
+                  {criterion.description || 'Нет описания'}
+                </p>
+              </div>
+              <div className="flex gap-2">
+                <button
+                  onClick={() => handleEdit(criterion)}
+                  className="text-blue-600 hover:text-blue-800"
+                  type="button"
+                >
+                  <FiEdit2 />
+                </button>
+                <button
+                  onClick={() => handleDelete(criterion._id)}
+                  className="text-red-600 hover:text-red-800"
+                  type="button"
+                >
+                  <FiTrash2 />
+                </button>
+              </div>
+            </div>
+            <div className="space-y-2">
+              <div className="flex items-center gap-2">
+                <span className="text-sm text-gray-500">Вес:</span>
+                <div className="w-24 bg-gray-200 rounded-full h-2">
+                  <div className="bg-blue-600 h-2 rounded-full" style={{ width: `${criterion.weight * 100}%` }}></div>
+                </div>
+                <span className="text-sm font-semibold">{criterion.weight}</span>
+              </div>
+              {criterion.norm != null && (
+                <p className="text-sm text-amber-700">
+                  Норма: {criterion.norm} {criterion.normUnit || ''} ({criterion.normDirection === 'less' ? '↓ меньше - лучше' : '↑ больше - лучше'})
+                </p>
+              )}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {criteria.length === 0 && (
+        <div className="card text-center py-12">
+          <FiList className="text-gray-400 text-5xl mx-auto mb-4" />
+          <h3 className="text-lg font-semibold text-gray-700 mb-2">Нет критериев</h3>
+          <p className="text-gray-500 mb-4">Добавьте критерии по отделам с нормами для расчёта KPI</p>
+          <button onClick={() => setShowModal(true)} className="btn-primary">Добавить критерий</button>
+        </div>
+      )}
+
+      {/* Модальное окно добавления/редактирования */}
+      {showModal && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-white rounded-lg p-6 w-full max-w-md">
+            <h2 className="text-xl font-bold mb-4">
+              {editingCriterion ? 'Редактировать критерий' : 'Добавить критерий'}
+            </h2>
+            <form onSubmit={handleSubmit}>
+              <div className="mb-4">
+                <label className="block text-gray-700 text-sm font-bold mb-2">
+                  Название критерия
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={formData.name}
+                  onChange={(e) => setFormData({...formData, name: e.target.value})}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                />
+              </div>
+              
+              <div className="mb-4">
+                <label className="block text-gray-700 text-sm font-bold mb-2">
+                  Вес (от 0 до 1)
+                </label>
+                <input
+                  type="number"
+                  required
+                  min="0"
+                  max="1"
+                  step="0.01"
+                  value={formData.weight}
+                  onChange={(e) => setFormData({...formData, weight: parseFloat(e.target.value)})}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                />
+                <p className="text-xs text-gray-500 mt-1">
+                  Пример: 0.25 (25%), 0.1 (10%), 0.5 (50%)
+                </p>
+              </div>
+              
+              <div className="mb-4">
+                <label className="block text-gray-700 text-sm font-bold mb-2">Отдел (группа критериев)</label>
+                <input
+                  type="text"
+                  value={formData.department}
+                  onChange={(e) => setFormData({...formData, department: e.target.value})}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  placeholder="Напр. Отдел продаж, Бухгалтерия"
+                />
+              </div>
+              <div className="mb-4">
+                <label className="block text-gray-700 text-sm font-bold mb-2">Норма (целевое значение)</label>
+                <input
+                  type="number"
+                  min="0"
+                  step="any"
+                  value={formData.norm}
+                  onChange={(e) => setFormData({...formData, norm: e.target.value === '' ? '' : parseFloat(e.target.value)})}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  placeholder="Число"
+                />
+              </div>
+              <div className="mb-4">
+                <label className="block text-gray-700 text-sm font-bold mb-2">Единица измерения</label>
+                <input
+                  type="text"
+                  value={formData.normUnit}
+                  onChange={(e) => setFormData({...formData, normUnit: e.target.value})}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  placeholder="Напр. %, ч, шт."
+                />
+              </div>
+              <div className="mb-4">
+                <label className="block text-gray-700 text-sm font-bold mb-2">Чем лучше</label>
+                <select
+                  value={formData.normDirection}
+                  onChange={(e) => setFormData({...formData, normDirection: e.target.value})}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                >
+                  <option value="more">Больше — лучше</option>
+                  <option value="less">Меньше — лучше</option>
+                </select>
+              </div>
+              <div className="mb-4">
+                <label className="block text-gray-700 text-sm font-bold mb-2">Описание (необязательно)</label>
+                <textarea
+                  value={formData.description}
+                  onChange={(e) => setFormData({...formData, description: e.target.value})}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  rows="2"
+                  placeholder="Опишите критерий..."
+                />
+              </div>
+              
+              <div className="flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowModal(false);
+                    setEditingCriterion(null);
+                    setFormData({ name: '', weight: 0.1, description: '', department: '', norm: '', normUnit: '', normDirection: 'more' });
+                  }}
+                  className="px-4 py-2 text-gray-600 border border-gray-300 rounded-lg hover:bg-gray-50"
+                >
+                  Отмена
+                </button>
+                <button
+                  type="submit"
+                  className="btn-primary"
+                >
+                  {editingCriterion ? 'Сохранить' : 'Добавить'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default Criteria;

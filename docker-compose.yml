@@ -1,0 +1,70 @@
+# Данные MongoDB хранятся в томе mongodb_data и сохраняются при перезапуске.
+# Чтобы данные НЕ пропадали: используйте "docker compose down" БЕЗ флага -v.
+# Флаг -v удаляет тома и все данные в БД.
+
+version: '3.8'
+
+services:
+  mongodb:
+    image: mongo:7.0
+    container_name: rating_mongo
+    restart: always
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: root
+      MONGO_INITDB_ROOT_PASSWORD: rootpass
+      MONGO_INITDB_DATABASE: employee_rating
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongodb_data:/data/db
+      - ./mongo-init.js:/docker-entrypoint-initdb.d/mongo-init.js:ro
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  backend:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+    container_name: rating_backend
+    restart: always
+    environment:
+      - NODE_ENV=development
+      - MONGO_URI=mongodb://root:rootpass@mongodb:27017/employee_rating?authSource=admin
+      - JWT_SECRET=supersecretjwt
+      - JWT_EXPIRE=7d
+      - CORS_ORIGIN=http://localhost:5173
+      - PORT=5000
+    ports:
+      - "5000:5000"
+    depends_on:
+      mongodb:
+        condition: service_healthy
+    volumes:
+      - ./server:/app
+      - /app/node_modules
+
+  frontend:
+    build:
+      context: ./client
+      dockerfile: Dockerfile
+    container_name: rating_frontend
+    restart: always
+    environment:
+      - VITE_API_URL=http://localhost:5000
+    ports:
+      - "5173:5173"
+    depends_on:
+      - backend
+    volumes:
+      - ./client:/app
+      - /app/node_modules
+
+volumes:
+  # Именованный том — данные сохраняются между перезапусками контейнеров
+  mongodb_data:
+    driver: local
+    name: rating_mongodb_data

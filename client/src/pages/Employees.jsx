@@ -1,0 +1,331 @@
+import React, { useState, useEffect } from 'react';
+import { FiUsers, FiEdit2, FiTrash2, FiPlus, FiSearch, FiFilter } from 'react-icons/fi';
+import { employeesAPI } from '../services/api';
+
+const Employees = () => {
+  const [employees, setEmployees] = useState([]);
+  const [filteredEmployees, setFilteredEmployees] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [fetchError, setFetchError] = useState(null);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [departmentFilter, setDepartmentFilter] = useState('');
+  const [showModal, setShowModal] = useState(false);
+  const [editingEmployee, setEditingEmployee] = useState(null);
+  const [formData, setFormData] = useState({
+    name: '',
+    position: '',
+    department: ''
+  });
+
+  useEffect(() => {
+    fetchEmployees();
+  }, []);
+
+  useEffect(() => {
+    filterEmployees();
+  }, [employees, searchTerm, departmentFilter]);
+
+  const fetchEmployees = async () => {
+    setFetchError(null);
+    setLoading(true);
+    try {
+      const response = await employeesAPI.getAll();
+      const list = Array.isArray(response?.data) ? response.data : [];
+      setEmployees(list);
+    } catch (error) {
+      console.error('Error fetching employees:', error);
+      setEmployees([]);
+      setFetchError(
+        error.response?.status === 401
+          ? 'Требуется авторизация'
+          : 'Не удалось загрузить список сотрудников. Проверьте, что сервер запущен.'
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const filterEmployees = () => {
+    let filtered = employees;
+    
+    if (searchTerm) {
+      filtered = filtered.filter(emp => 
+        emp.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        emp.position.toLowerCase().includes(searchTerm.toLowerCase())
+      );
+    }
+    
+    if (departmentFilter) {
+      filtered = filtered.filter(emp => emp.department === departmentFilter);
+    }
+    
+    setFilteredEmployees(filtered);
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    try {
+      if (editingEmployee) {
+        await employeesAPI.update(editingEmployee._id, formData);
+      } else {
+        await employeesAPI.create(formData);
+      }
+      
+      fetchEmployees();
+      setShowModal(false);
+      setEditingEmployee(null);
+      setFormData({ name: '', position: '', department: '' });
+    } catch (error) {
+      console.error('Error saving employee:', error);
+      const errorMessage = error.response?.data?.message || error.message || 'Ошибка при сохранении сотрудника';
+      alert(errorMessage);
+    }
+  };
+
+  const handleEdit = (employee) => {
+    setEditingEmployee(employee);
+    setFormData({
+      name: employee.name,
+      position: employee.position,
+      department: employee.department
+    });
+    setShowModal(true);
+  };
+
+  const handleDelete = async (id) => {
+    if (window.confirm('Вы уверены, что хотите удалить этого сотрудника?')) {
+      try {
+        await employeesAPI.delete(id);
+        fetchEmployees();
+      } catch (error) {
+        console.error('Error deleting employee:', error);
+        alert('Ошибка при удалении сотрудника');
+      }
+    }
+  };
+
+  const departments = [...new Set(employees.map(emp => emp.department))];
+
+  if (loading) {
+    return (
+      <div className="flex justify-center items-center h-64">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex justify-between items-center">
+        <div>
+          <h1 className="text-3xl font-bold text-business-navy flex items-center gap-2">
+            <FiUsers className="text-blue-600" />
+            Сотрудники
+          </h1>
+          <p className="text-business-slate">Управление сотрудниками компании</p>
+        </div>
+        <button
+          onClick={() => setShowModal(true)}
+          className="btn-primary flex items-center gap-2"
+        >
+          <FiPlus />
+          Добавить сотрудника
+        </button>
+      </div>
+
+      {/* Фильтры и поиск */}
+      <div className="card">
+        <div className="flex flex-col md:flex-row gap-4">
+          <div className="flex-1">
+            <div className="relative">
+              <FiSearch className="absolute left-3 top-3 text-gray-400" />
+              <input
+                type="text"
+                placeholder="Поиск по имени или должности..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+              />
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <FiFilter className="text-gray-400" />
+            <select
+              value={departmentFilter}
+              onChange={(e) => setDepartmentFilter(e.target.value)}
+              className="px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+            >
+              <option value="">Все отделы</option>
+              {departments.map(dept => (
+                <option key={dept} value={dept}>{dept}</option>
+              ))}
+            </select>
+          </div>
+        </div>
+      </div>
+
+      {/* Таблица сотрудников */}
+      <div className="card overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full">
+            <thead className="bg-gray-50">
+              <tr>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  ФИО
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Должность
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Отдел
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Выполнение KPI
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Количество оценок
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Действия
+                </th>
+              </tr>
+            </thead>
+            <tbody className="bg-white divide-y divide-gray-200">
+              {filteredEmployees.map((employee) => (
+                <tr key={employee._id} className="hover:bg-gray-50">
+                  <td className="px-6 py-4 whitespace-nowrap">
+                    <div className="text-sm font-medium text-gray-900">{employee.name}</div>
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap">
+                    <div className="text-sm text-gray-500">{employee.position}</div>
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap">
+                    <span className="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-blue-100 text-blue-800">
+                      {employee.department}
+                    </span>
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap">
+                    <div className="flex items-center">
+                      <span className="text-sm text-gray-900 mr-2">
+                        {employee.averageRating?.toFixed(1) || '0.0'}
+                      </span>
+                      <div className="w-16 bg-gray-200 rounded-full h-2">
+                        <div 
+                          className="bg-blue-600 h-2 rounded-full" 
+                          style={{ width: `${(employee.averageRating || 0) * 10}%` }}
+                        ></div>
+                      </div>
+                    </div>
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                    {employee.ratings?.length || 0}
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                    <button
+                      onClick={() => handleEdit(employee)}
+                      className="text-blue-600 hover:text-blue-900 mr-3"
+                    >
+                      <FiEdit2 />
+                    </button>
+                    <button
+                      onClick={() => handleDelete(employee._id)}
+                      className="text-red-600 hover:text-red-900"
+                    >
+                      <FiTrash2 />
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        {fetchError && (
+          <div className="text-center py-6 px-4">
+            <p className="text-red-600 mb-2">{fetchError}</p>
+            <button
+              type="button"
+              onClick={fetchEmployees}
+              className="text-blue-600 hover:underline"
+            >
+              Повторить загрузку
+            </button>
+          </div>
+        )}
+        {!fetchError && filteredEmployees.length === 0 && (
+          <div className="text-center py-8 text-gray-500">
+            Сотрудники не найдены
+          </div>
+        )}
+      </div>
+
+      {/* Модальное окно добавления/редактирования */}
+      {showModal && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-white rounded-lg p-6 w-full max-w-md">
+            <h2 className="text-xl font-bold mb-4">
+              {editingEmployee ? 'Редактировать сотрудника' : 'Добавить сотрудника'}
+            </h2>
+            <form onSubmit={handleSubmit}>
+              <div className="mb-4">
+                <label className="block text-gray-700 text-sm font-bold mb-2">
+                  ФИО
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={formData.name}
+                  onChange={(e) => setFormData({...formData, name: e.target.value})}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                />
+              </div>
+              <div className="mb-4">
+                <label className="block text-gray-700 text-sm font-bold mb-2">
+                  Должность
+                </label>
+                <input
+                  type="text"
+                  value={formData.position}
+                  onChange={(e) => setFormData({...formData, position: e.target.value})}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                />
+              </div>
+              <div className="mb-4">
+                <label className="block text-gray-700 text-sm font-bold mb-2">
+                  Отдел
+                </label>
+                <input
+                  type="text"
+                  value={formData.department}
+                  onChange={(e) => setFormData({...formData, department: e.target.value})}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                />
+              </div>
+              <div className="flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowModal(false);
+                    setEditingEmployee(null);
+                    setFormData({ name: '', position: '', department: '' });
+                  }}
+                  className="px-4 py-2 text-gray-600 border border-gray-300 rounded-lg hover:bg-gray-50"
+                >
+                  Отмена
+                </button>
+                <button
+                  type="submit"
+                  className="btn-primary"
+                >
+                  {editingEmployee ? 'Сохранить' : 'Добавить'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default Employees;
