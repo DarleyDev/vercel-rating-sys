@@ -1,8 +1,14 @@
 import axios from 'axios';
 
-// Создаем инстанс axios с базовыми настройками
+// В продакшене (Vercel) задайте VITE_API_URL — URL бэкенда (например Railway/Render)
+const apiOrigin = import.meta.env.VITE_API_URL?.replace(/\/$/, '');
+if (apiOrigin) {
+  axios.defaults.baseURL = apiOrigin; // для AuthContext и других прямых вызовов axios
+}
+const baseURL = apiOrigin ? `${apiOrigin}/api` : '/api';
+
 const api = axios.create({
-  baseURL: '/api',
+  baseURL,
   timeout: 5000, // 5 секунд таймаут
   headers: {
     'Content-Type': 'application/json',
