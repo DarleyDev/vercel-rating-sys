@@ -6,6 +6,7 @@ import {
   Navigate,
 } from "react-router-dom";
 import { AuthProvider, useAuth } from "./context/AuthContext";
+import { ThemeProvider } from "./context/ThemeContext";
 import Layout from "./components/Layout";
 import Login from "./pages/Login";
 import "./index.css";
@@ -17,12 +18,13 @@ const Criteria = lazy(() => import("./pages/Criteria"));
 const KPIPage = lazy(() => import("./pages/KPIPage"));
 const Leaderboard = lazy(() => import("./pages/Leaderboard"));
 const Analytics = lazy(() => import("./pages/Analytics"));
+const Premium = lazy(() => import("./pages/Premium"));
 const UsersPage = lazy(() => import("./pages/UsersPage"));
 
 // Компонент для загрузки
 const LoadingSpinner = () => (
   <div className="flex justify-center items-center h-64">
-    <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+    <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 dark:border-blue-400"></div>
   </div>
 );
 
@@ -56,6 +58,7 @@ const AppContent = () => (
                   <Route path="/rating" element={<Navigate to="/kpi" replace />} />
                   <Route path="/leaderboard" element={<Leaderboard />} />
                   <Route path="/analytics" element={<Analytics />} />
+                  <Route path="/premium" element={<Premium />} />
                   <Route path="/users" element={<UsersPage />} />
                 </Routes>
               </Suspense>
@@ -69,9 +72,11 @@ const AppContent = () => (
 
 function App() {
   return (
-    <AuthProvider>
-      <AppContent />
-    </AuthProvider>
+    <ThemeProvider>
+      <AuthProvider>
+        <AppContent />
+      </AuthProvider>
+    </ThemeProvider>
   );
 }
 

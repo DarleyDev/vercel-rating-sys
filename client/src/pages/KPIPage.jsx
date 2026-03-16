@@ -186,33 +186,33 @@ const KPIPage = () => {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       <div>
-        <h1 className="text-3xl font-bold text-business-navy flex items-center gap-2">
-          <FiTarget className="text-blue-600" />
+        <h1 className="text-2xl sm:text-3xl font-bold text-business-navy dark:text-blue-200 flex items-center gap-2">
+          <FiTarget className="text-blue-600 dark:text-blue-400" />
           Выполнение KPI
         </h1>
-        <p className="text-business-slate">Введите фактические показатели по нормам отдела. Рейтинг сотрудников строится на основе выполнения KPI.</p>
+        <p className="text-business-slate dark:text-gray-400 text-sm sm:text-base">Введите фактические показатели по нормам отдела. Рейтинг сотрудников строится на основе выполнения KPI.</p>
       </div>
 
       {success && (
-        <div className="card bg-green-50 border-l-4 border-green-500">
-          <p className="text-green-800 font-semibold">✅ Данные KPI сохранены. Рейтинг обновлён.</p>
+        <div className="card bg-green-50 dark:bg-green-900/20 border-l-4 border-green-500 dark:border-green-400">
+          <p className="text-green-800 dark:text-green-200 font-semibold">✅ Данные KPI сохранены. Рейтинг обновлён.</p>
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="space-y-6">
+      <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-6">
         <div className="card">
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <div>
-              <label className="block text-gray-700 text-sm font-bold mb-2">Отдел</label>
+              <label className="block text-gray-700 dark:text-gray-300 text-sm font-bold mb-2">Отдел</label>
               <select
                 value={selectedDepartment}
                 onChange={(e) => {
                   setSelectedDepartment(e.target.value);
                   setSelectedEmployee('');
                 }}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white dark:bg-gray-700 dark:text-gray-100"
               >
                 <option value="">Все отделы</option>
                 {departments.map(d => (
@@ -221,14 +221,14 @@ const KPIPage = () => {
               </select>
             </div>
             <div>
-              <label className="block text-gray-700 text-sm font-bold mb-2">
+              <label className="block text-gray-700 dark:text-gray-300 text-sm font-bold mb-2">
                 <FiUser className="inline mr-1" /> Сотрудник
               </label>
               <select
                 value={selectedEmployee}
                 onChange={(e) => setSelectedEmployee(e.target.value)}
                 required
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white dark:bg-gray-700 dark:text-gray-100"
               >
                 <option value="">Выберите сотрудника</option>
                 {employeesInDept.map(emp => (
@@ -237,18 +237,18 @@ const KPIPage = () => {
               </select>
             </div>
             <div>
-              <label className="block text-gray-700 text-sm font-bold mb-2">Оценщик</label>
+              <label className="block text-gray-700 dark:text-gray-300 text-sm font-bold mb-2">Оценщик</label>
               <input
                 type="text"
                 value={reviewer}
                 onChange={(e) => setReviewer(e.target.value)}
                 required
                 placeholder="Ваше имя"
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white dark:bg-gray-700 dark:text-gray-100"
               />
             </div>
             <div>
-              <label className="block text-gray-700 text-sm font-bold mb-2">
+              <label className="block text-gray-700 dark:text-gray-300 text-sm font-bold mb-2">
                 <FiCalendar className="inline mr-1" /> Период (с)
               </label>
               <input
@@ -269,12 +269,12 @@ const KPIPage = () => {
                     if (v.length >= 6) setPeriodStartDisplay(defaultRange().start);
                   }
                 }}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white dark:bg-gray-700 dark:text-gray-100"
                 maxLength={10}
               />
             </div>
             <div>
-              <label className="block text-gray-700 text-sm font-bold mb-2">
+              <label className="block text-gray-700 dark:text-gray-300 text-sm font-bold mb-2">
                 <FiCalendar className="inline mr-1" /> Период (по)
               </label>
               <input
@@ -295,7 +295,7 @@ const KPIPage = () => {
                     if (v.length >= 6) setPeriodEndDisplay(defaultRange().end);
                   }
                 }}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white dark:bg-gray-700 dark:text-gray-100"
                 maxLength={10}
               />
             </div>
@@ -304,7 +304,7 @@ const KPIPage = () => {
 
         {selectedDepartment && criteriaInDept.length > 0 && (
           <div className="card">
-            <h3 className="text-xl font-bold mb-4 text-business-navy flex items-center gap-2">
+            <h3 className="text-xl font-bold mb-4 text-business-navy dark:text-blue-200 flex items-center gap-2">
               <FiTrendingUp /> Критерии и нормы (отдел: {selectedDepartment})
             </h3>
             <div className="space-y-4">
@@ -314,32 +314,32 @@ const KPIPage = () => {
                   ? getFulfillment(Number(actual), criterion)
                   : null;
                 return (
-                  <div key={criterion._id} className="border-b border-gray-200 pb-4 last:border-b-0">
+                  <div key={criterion._id} className="border-b border-gray-200 dark:border-gray-600 pb-4 last:border-b-0">
                     <div className="flex flex-wrap items-center gap-4">
                       <div className="flex-1 min-w-[200px]">
-                        <h4 className="font-semibold text-business-navy">{criterion.name}</h4>
+                        <h4 className="font-semibold text-business-navy dark:text-blue-200">{criterion.name}</h4>
                         {criterion.description && (
-                          <p className="text-sm text-business-slate">{criterion.description}</p>
+                          <p className="text-sm text-business-slate dark:text-gray-400">{criterion.description}</p>
                         )}
-                        <p className="text-sm text-amber-700 mt-1">
+                        <p className="text-sm text-amber-700 dark:text-amber-300 mt-1">
                           Норма: {criterion.norm != null ? `${criterion.norm} ${criterion.normUnit || ''}` : '—'} ({criterion.normDirection === 'less' ? 'меньше — лучше' : 'больше — лучше'})
                         </p>
                       </div>
                       <div className="flex items-center gap-2">
-                        <label className="text-sm text-gray-600">Факт:</label>
+                        <label className="text-sm text-gray-600 dark:text-gray-400">Факт:</label>
                         <input
                           type="number"
                           min="0"
                           step="any"
                           value={actual === '' ? '' : actual}
                           onChange={(e) => handleValueChange(criterion._id, e.target.value)}
-                          className="w-28 px-2 py-1 border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-blue-500"
+                          className="w-28 px-2 py-1 border border-gray-300 dark:border-gray-600 rounded focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white dark:bg-gray-700 dark:text-gray-100"
                           placeholder={criterion.norm}
                         />
-                        {criterion.normUnit && <span className="text-sm text-gray-500">{criterion.normUnit}</span>}
+                        {criterion.normUnit && <span className="text-sm text-gray-500 dark:text-gray-400">{criterion.normUnit}</span>}
                       </div>
                       {fulfillment != null && (
-                        <span className={`font-semibold ${fulfillment >= 100 ? 'text-green-600' : fulfillment >= 80 ? 'text-blue-600' : 'text-amber-600'}`}>
+                        <span className={`font-semibold ${fulfillment >= 100 ? 'text-green-600 dark:text-green-400' : fulfillment >= 80 ? 'text-blue-600 dark:text-blue-400' : 'text-amber-600 dark:text-amber-400'}`}>
                           {fulfillment.toFixed(0)}%
                         </span>
                       )}
@@ -362,7 +362,7 @@ const KPIPage = () => {
         )}
 
         {selectedDepartment && criteriaInDept.length === 0 && (
-          <div className="card text-center py-8 text-amber-700">
+          <div className="card text-center py-8 text-amber-700 dark:text-amber-300">
             Для отдела «{selectedDepartment}» пока нет критериев. Добавьте их в разделе Критерии.
           </div>
         )}
@@ -370,9 +370,9 @@ const KPIPage = () => {
 
       {!selectedDepartment && (
         <div className="card text-center py-12">
-          <FiTarget className="text-gray-400 text-5xl mx-auto mb-4" />
-          <h3 className="text-lg font-semibold text-gray-700 mb-2">Выберите отдел</h3>
-          <p className="text-gray-500">Сначала выберите отдел, затем сотрудника и введите фактические показатели по нормам.</p>
+          <FiTarget className="text-gray-400 dark:text-gray-500 text-5xl mx-auto mb-4" />
+          <h3 className="text-lg font-semibold text-gray-700 dark:text-gray-300 mb-2">Выберите отдел</h3>
+          <p className="text-gray-500 dark:text-gray-400">Сначала выберите отдел, затем сотрудника и введите фактические показатели по нормам.</p>
         </div>
       )}
     </div>

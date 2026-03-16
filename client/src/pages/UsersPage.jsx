@@ -98,7 +98,7 @@ const UsersPage = () => {
   if (loading) {
     return (
       <div className="flex justify-center items-center h-64">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 dark:border-blue-400"></div>
       </div>
     );
   }
@@ -107,11 +107,11 @@ const UsersPage = () => {
     <div className="space-y-6">
       <div className="flex justify-between items-center">
         <div>
-          <h1 className="text-3xl font-bold text-business-navy flex items-center gap-2">
-            <FiUsers className="text-blue-600" />
+          <h1 className="text-3xl font-bold text-business-navy dark:text-blue-200 flex items-center gap-2">
+            <FiUsers className="text-blue-600 dark:text-blue-400" />
             Пользователи
           </h1>
-          <p className="text-business-slate">Управление пользователями системы</p>
+          <p className="text-business-slate dark:text-gray-400">Управление пользователями системы</p>
         </div>
         <button
           type="button"
@@ -124,14 +124,14 @@ const UsersPage = () => {
       </div>
 
       {error && (
-        <div className="card bg-red-50 border-l-4 border-red-500">
-          <p className="text-red-800">{error}</p>
+        <div className="card bg-red-50 dark:bg-red-900/20 border-l-4 border-red-500 dark:border-red-400">
+          <p className="text-red-800 dark:text-red-200">{error}</p>
         </div>
       )}
 
       <div className="card overflow-hidden">
         <table className="w-full">
-          <thead className="bg-gray-50">
+          <thead className="bg-gray-50 dark:bg-gray-700">
             <tr>
               <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Логин</th>
               <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Отображаемое имя</th>
@@ -139,13 +139,13 @@ const UsersPage = () => {
               <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Действия</th>
             </tr>
           </thead>
-          <tbody className="bg-white divide-y divide-gray-200">
+          <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-600">
             {users.map((u) => (
-              <tr key={u._id} className="hover:bg-gray-50">
-                <td className="px-6 py-4 whitespace-nowrap font-medium text-gray-900">{u.username}</td>
-                <td className="px-6 py-4 whitespace-nowrap text-gray-600">{u.displayName || '—'}</td>
+              <tr key={u._id} className="hover:bg-gray-50 dark:hover:bg-gray-700/50">
+                <td className="px-6 py-4 whitespace-nowrap font-medium text-gray-900 dark:text-gray-100">{u.username}</td>
+                <td className="px-6 py-4 whitespace-nowrap text-gray-600 dark:text-gray-300">{u.displayName || '—'}</td>
                 <td className="px-6 py-4 whitespace-nowrap">
-                  <span className="px-2 py-1 text-xs rounded bg-blue-100 text-blue-800">
+                  <span className="px-2 py-1 text-xs rounded bg-blue-100 text-blue-800 dark:bg-blue-900/50 dark:text-blue-200">
                     {roleLabels[u.role] || u.role}
                   </span>
                 </td>
@@ -154,7 +154,7 @@ const UsersPage = () => {
                     <button
                       type="button"
                       onClick={() => openEdit(u)}
-                      className="text-blue-600 hover:text-blue-800 p-1"
+                      className="text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300 p-1"
                       title="Редактировать"
                     >
                       <FiEdit2 />
@@ -163,7 +163,7 @@ const UsersPage = () => {
                       type="button"
                       onClick={() => handleDelete(u)}
                       disabled={u.username === MAIN_ADMIN_USERNAME}
-                      className="text-red-600 hover:text-red-800 p-1 disabled:opacity-40 disabled:cursor-not-allowed"
+                      className="text-red-600 hover:text-red-800 dark:text-red-400 dark:hover:text-red-300 p-1 disabled:opacity-40 disabled:cursor-not-allowed"
                       title={u.username === MAIN_ADMIN_USERNAME ? 'Главного админа удалить нельзя' : 'Удалить'}
                     >
                       <FiTrash2 />
@@ -175,14 +175,14 @@ const UsersPage = () => {
           </tbody>
         </table>
         {users.length === 0 && (
-          <div className="text-center py-8 text-gray-500">Нет пользователей</div>
+          <div className="text-center py-8 text-gray-500 dark:text-gray-400">Нет пользователей</div>
         )}
       </div>
 
       {editingUser && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-lg p-6 w-full max-w-md">
-            <h2 className="text-xl font-bold mb-4 flex items-center gap-2">
+        <div className="fixed inset-0 bg-black/50 dark:bg-black/60 flex items-center justify-center z-50">
+          <div className="bg-white dark:bg-gray-800 rounded-lg p-6 w-full max-w-md">
+            <h2 className="text-xl font-bold mb-4 text-gray-900 dark:text-gray-100 flex items-center gap-2">
               <FiEdit2 /> Редактировать пользователя
             </h2>
             <p className="text-sm text-gray-500 mb-4">Логин: {editingUser.username}</p>
@@ -242,9 +242,9 @@ const UsersPage = () => {
       )}
 
       {showModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-lg p-6 w-full max-w-md">
-            <h2 className="text-xl font-bold mb-4 flex items-center gap-2">
+        <div className="fixed inset-0 bg-black/50 dark:bg-black/60 flex items-center justify-center z-50">
+          <div className="bg-white dark:bg-gray-800 rounded-lg p-6 w-full max-w-md">
+            <h2 className="text-xl font-bold mb-4 text-gray-900 dark:text-gray-100 flex items-center gap-2">
               <FiUserPlus /> Добавить пользователя
             </h2>
             <form onSubmit={handleSubmit}>

@@ -110,17 +110,17 @@ const Criteria = () => {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex justify-between items-center">
+      <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3">
         <div>
-          <h1 className="text-3xl font-bold text-business-navy flex items-center gap-2">
-            <FiList className="text-blue-600" />
+          <h1 className="text-2xl sm:text-3xl font-bold text-business-navy dark:text-blue-200 flex items-center gap-2">
+            <FiList className="text-blue-600 dark:text-blue-400" />
             Критерии
           </h1>
-          <p className="text-business-slate">Критерии по отделам с нормами для расчёта KPI</p>
+          <p className="text-business-slate dark:text-gray-400 text-sm sm:text-base">Критерии по отделам с нормами для расчёта KPI</p>
         </div>
         <button
           onClick={() => setShowModal(true)}
-          className="btn-primary flex items-center gap-2"
+          className="btn-primary flex items-center justify-center gap-2 min-h-[44px] w-full sm:w-auto"
         >
           <FiPlus />
           Добавить критерий
@@ -130,11 +130,11 @@ const Criteria = () => {
       {/* Filter by department */}
       {criteria.length > 0 && (
         <div className="card">
-          <label className="block text-sm font-bold text-gray-700 mb-2">Отдел</label>
+          <label className="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-2">Отдел</label>
           <select
             value={filterDepartment}
             onChange={(e) => setFilterDepartment(e.target.value)}
-            className="w-full max-w-xs px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className="w-full max-w-xs px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white dark:bg-gray-700 dark:text-gray-100"
           >
             <option value="">Все отделы</option>
             {departments.map(d => (
@@ -146,11 +146,11 @@ const Criteria = () => {
 
       {/* Total Weight Warning */}
       {criteria.length > 0 && (
-        <div className="card bg-amber-50 border-l-4 border-amber-500">
+        <div className="card bg-amber-50 dark:bg-amber-900/20 border-l-4 border-amber-500 dark:border-amber-400">
           <div className="flex items-center gap-2">
-            <FiInfo className="text-amber-600" />
+            <FiInfo className="text-amber-600 dark:text-amber-400" />
             <div>
-              <p className="text-amber-800 font-semibold">
+              <p className="text-amber-800 dark:text-amber-200 font-semibold">
                 Сумма весов по отделам должна быть около 1.0 для корректного расчёта KPI
               </p>
             </div>
@@ -165,14 +165,14 @@ const Criteria = () => {
             <div className="flex justify-between items-start mb-4">
               <div className="flex-1">
                 <div className="flex items-center gap-2 mb-1">
-                  <h3 className="text-lg font-semibold text-business-navy">
+                  <h3 className="text-lg font-semibold text-business-navy dark:text-blue-200">
                     {criterion.name}
                   </h3>
                   {criterion.department && (
-                    <span className="px-2 py-0.5 text-xs rounded bg-blue-100 text-blue-800">{criterion.department}</span>
+                    <span className="px-2 py-0.5 text-xs rounded bg-blue-100 text-blue-800 dark:bg-blue-900/50 dark:text-blue-200">{criterion.department}</span>
                   )}
                 </div>
-                <p className="text-business-slate text-sm mb-3">
+                <p className="text-business-slate dark:text-gray-400 text-sm mb-3">
                   {criterion.description || 'Нет описания'}
                 </p>
               </div>
@@ -195,14 +195,14 @@ const Criteria = () => {
             </div>
             <div className="space-y-2">
               <div className="flex items-center gap-2">
-                <span className="text-sm text-gray-500">Вес:</span>
+                <span className="text-sm text-gray-500 dark:text-gray-400">Вес:</span>
                 <div className="w-24 bg-gray-200 rounded-full h-2">
                   <div className="bg-blue-600 h-2 rounded-full" style={{ width: `${criterion.weight * 100}%` }}></div>
                 </div>
                 <span className="text-sm font-semibold">{criterion.weight}</span>
               </div>
               {criterion.norm != null && (
-                <p className="text-sm text-amber-700">
+                <p className="text-sm text-amber-700 dark:text-amber-300">
                   Норма: {criterion.norm} {criterion.normUnit || ''} ({criterion.normDirection === 'less' ? '↓ меньше - лучше' : '↑ больше - лучше'})
                 </p>
               )}
@@ -222,14 +222,14 @@ const Criteria = () => {
 
       {/* Модальное окно добавления/редактирования */}
       {showModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-lg p-6 w-full max-w-md">
-            <h2 className="text-xl font-bold mb-4">
+        <div className="fixed inset-0 bg-black/50 dark:bg-black/60 flex items-center justify-center z-50 p-3 sm:p-4">
+          <div className="bg-white dark:bg-gray-800 rounded-lg p-4 sm:p-6 w-full max-w-md max-h-[90vh] overflow-y-auto">
+            <h2 className="text-xl font-bold mb-4 text-gray-900 dark:text-gray-100">
               {editingCriterion ? 'Редактировать критерий' : 'Добавить критерий'}
             </h2>
             <form onSubmit={handleSubmit}>
               <div className="mb-4">
-                <label className="block text-gray-700 text-sm font-bold mb-2">
+                <label className="block text-gray-700 dark:text-gray-300 text-sm font-bold mb-2">
                   Название критерия
                 </label>
                 <input
@@ -237,12 +237,12 @@ const Criteria = () => {
                   required
                   value={formData.name}
                   onChange={(e) => setFormData({...formData, name: e.target.value})}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
                 />
               </div>
               
               <div className="mb-4">
-                <label className="block text-gray-700 text-sm font-bold mb-2">
+                <label className="block text-gray-700 dark:text-gray-300 text-sm font-bold mb-2">
                   Вес (от 0 до 1)
                 </label>
                 <input
@@ -253,7 +253,7 @@ const Criteria = () => {
                   step="0.01"
                   value={formData.weight}
                   onChange={(e) => setFormData({...formData, weight: parseFloat(e.target.value)})}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
                 />
                 <p className="text-xs text-gray-500 mt-1">
                   Пример: 0.25 (25%), 0.1 (10%), 0.5 (50%)
@@ -261,7 +261,7 @@ const Criteria = () => {
               </div>
               
               <div className="mb-4">
-                <label className="block text-gray-700 text-sm font-bold mb-2">Отдел (группа критериев)</label>
+                <label className="block text-gray-700 dark:text-gray-300 text-sm font-bold mb-2">Отдел (группа критериев)</label>
                 <select
                   value={isCustomDepartment ? '__custom__' : (formData.department || '')}
                   onChange={(e) => {
@@ -274,7 +274,7 @@ const Criteria = () => {
                       setFormData({ ...formData, department: v });
                     }
                   }}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
                 >
                   <option value="">(без отдела)</option>
                   {departments.map(d => <option key={d} value={d}>{d}</option>)}
@@ -285,50 +285,50 @@ const Criteria = () => {
                     type="text"
                     value={formData.department}
                     onChange={(e) => setFormData({ ...formData, department: e.target.value })}
-                    className="mt-2 w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="mt-2 w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
                     placeholder="Введите название отдела"
                   />
                 )}
               </div>
               <div className="mb-4">
-                <label className="block text-gray-700 text-sm font-bold mb-2">Норма (целевое значение)</label>
+                <label className="block text-gray-700 dark:text-gray-300 text-sm font-bold mb-2">Норма (целевое значение)</label>
                 <input
                   type="number"
                   min="0"
                   step="any"
                   value={formData.norm}
                   onChange={(e) => setFormData({...formData, norm: e.target.value === '' ? '' : parseFloat(e.target.value)})}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
                   placeholder="Число"
                 />
               </div>
               <div className="mb-4">
-                <label className="block text-gray-700 text-sm font-bold mb-2">Единица измерения</label>
+                <label className="block text-gray-700 dark:text-gray-300 text-sm font-bold mb-2">Единица измерения</label>
                 <input
                   type="text"
                   value={formData.normUnit}
                   onChange={(e) => setFormData({...formData, normUnit: e.target.value})}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
                   placeholder="Напр. %, ч, шт."
                 />
               </div>
               <div className="mb-4">
-                <label className="block text-gray-700 text-sm font-bold mb-2">Чем лучше</label>
+                <label className="block text-gray-700 dark:text-gray-300 text-sm font-bold mb-2">Чем лучше</label>
                 <select
                   value={formData.normDirection}
                   onChange={(e) => setFormData({...formData, normDirection: e.target.value})}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
                 >
                   <option value="more">Больше — лучше</option>
                   <option value="less">Меньше — лучше</option>
                 </select>
               </div>
               <div className="mb-4">
-                <label className="block text-gray-700 text-sm font-bold mb-2">Описание (необязательно)</label>
+                <label className="block text-gray-700 dark:text-gray-300 text-sm font-bold mb-2">Описание (необязательно)</label>
                 <textarea
                   value={formData.description}
                   onChange={(e) => setFormData({...formData, description: e.target.value})}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
                   rows="2"
                   placeholder="Опишите критерий..."
                 />
@@ -342,7 +342,7 @@ const Criteria = () => {
                     setEditingCriterion(null);
                     setFormData({ name: '', weight: 0.1, description: '', department: '', norm: '', normUnit: '', normDirection: 'more' });
                   }}
-                  className="px-4 py-2 text-gray-600 border border-gray-300 rounded-lg hover:bg-gray-50"
+                  className="px-4 py-2 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-600 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700"
                 >
                   Отмена
                 </button>

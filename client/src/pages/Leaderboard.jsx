@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { FiTrendingUp, FiAward, FiUsers, FiFilter, FiDownload } from 'react-icons/fi';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, LineChart, Line, PieChart, Pie, Cell } from 'recharts';
 import { kpiAPI } from '../services/api';
+import { getPremiumPercent } from '../utils/premium';
 
 const Leaderboard = () => {
   const [employees, setEmployees] = useState([]);
@@ -146,7 +147,7 @@ const Leaderboard = () => {
   };
 
   const exportData = () => {
-    const headers = ['Ранг', 'ФИО', 'Должность', 'Отдел', 'KPI, %', 'Показателей KPI', 'Период'];
+    const headers = ['Ранг', 'ФИО', 'Должность', 'Отдел', 'KPI, %', 'Премия, %', 'Показателей KPI', 'Период'];
     const rows = [
       headers.map(escapeCsvCell).join(','),
       ...getFilteredEmployees().map((emp, index) =>
@@ -156,6 +157,7 @@ const Leaderboard = () => {
           emp.position ?? '',
           emp.department ?? '',
           (emp.kpiPercent ?? 0).toFixed(1),
+          getPremiumPercent(emp.kpiPercent ?? 0),
           emp.metricsCount ?? 0,
           emp.period ?? selectedPeriod
         ].map(escapeCsvCell).join(',')
@@ -186,17 +188,17 @@ const Leaderboard = () => {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex justify-between items-center">
+      <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3">
         <div>
-          <h1 className="text-3xl font-bold text-business-navy flex items-center gap-2">
-            <FiTrendingUp className="text-blue-600" />
+          <h1 className="text-2xl sm:text-3xl font-bold text-business-navy dark:text-blue-200 flex items-center gap-2">
+            <FiTrendingUp className="text-blue-600 dark:text-blue-400" />
             Рейтинг сотрудников
           </h1>
-          <p className="text-business-slate">Сравнительная таблица производительности</p>
+          <p className="text-business-slate dark:text-gray-400 text-sm sm:text-base">Сравнительная таблица производительности</p>
         </div>
         <button
           onClick={exportData}
-          className="btn-primary flex items-center gap-2"
+          className="btn-primary flex items-center justify-center gap-2 min-h-[44px] w-full sm:w-auto"
         >
           <FiDownload />
           Экспорт CSV
@@ -204,44 +206,44 @@ const Leaderboard = () => {
       </div>
 
       {/* Stats Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-        <div className="card bg-gradient-to-br from-blue-50 to-blue-100 border-l-4 border-blue-500">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6">
+        <div className="card bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-900/30 dark:to-blue-800/20 border-l-4 border-blue-500 dark:border-blue-400">
           <div className="flex items-center justify-between">
             <div>
-              <h3 className="text-2xl font-bold text-blue-900">{analytics.totalEmployees}</h3>
-              <p className="text-blue-700">Всего сотрудников</p>
+              <h3 className="text-2xl font-bold text-blue-900 dark:text-blue-100">{analytics.totalEmployees}</h3>
+              <p className="text-blue-700 dark:text-blue-300">Всего сотрудников</p>
             </div>
-            <FiUsers className="text-3xl text-blue-500" />
+            <FiUsers className="text-3xl text-blue-500 dark:text-blue-400" />
           </div>
         </div>
         
-        <div className="card bg-gradient-to-br from-green-50 to-green-100 border-l-4 border-green-500">
+        <div className="card bg-gradient-to-br from-green-50 to-green-100 dark:from-green-900/30 dark:to-green-800/20 border-l-4 border-green-500 dark:border-green-400">
           <div className="flex items-center justify-between">
             <div>
-              <h3 className="text-2xl font-bold text-green-900">{analytics.avgKpiPercent}%</h3>
-              <p className="text-green-700">KPI за период</p>
+              <h3 className="text-2xl font-bold text-green-900 dark:text-green-100">{analytics.avgKpiPercent}%</h3>
+              <p className="text-green-700 dark:text-green-300">KPI за период</p>
             </div>
-            <FiAward className="text-3xl text-green-500" />
+            <FiAward className="text-3xl text-green-500 dark:text-green-400" />
           </div>
         </div>
         
-        <div className="card bg-gradient-to-br from-purple-50 to-purple-100 border-l-4 border-purple-500">
+        <div className="card bg-gradient-to-br from-purple-50 to-purple-100 dark:from-purple-900/30 dark:to-purple-800/20 border-l-4 border-purple-500 dark:border-purple-400">
           <div className="flex items-center justify-between">
             <div>
-              <h3 className="text-2xl font-bold text-purple-900">{analytics.totalMetrics}</h3>
-              <p className="text-purple-700">Показателей KPI</p>
+              <h3 className="text-2xl font-bold text-purple-900 dark:text-purple-100">{analytics.totalMetrics}</h3>
+              <p className="text-purple-700 dark:text-purple-300">Показателей KPI</p>
             </div>
-            <FiTrendingUp className="text-3xl text-purple-500" />
+            <FiTrendingUp className="text-3xl text-purple-500 dark:text-purple-400" />
           </div>
         </div>
         
-        <div className="card bg-gradient-to-br from-amber-50 to-amber-100 border-l-4 border-amber-500">
+        <div className="card bg-gradient-to-br from-amber-50 to-amber-100 dark:from-amber-900/30 dark:to-amber-800/20 border-l-4 border-amber-500 dark:border-amber-400">
           <div className="flex items-center justify-between">
             <div>
-              <h3 className="text-2xl font-bold text-amber-900">{analytics.totalDepartments}</h3>
-              <p className="text-amber-700">Отделов</p>
+              <h3 className="text-2xl font-bold text-amber-900 dark:text-amber-100">{analytics.totalDepartments}</h3>
+              <p className="text-amber-700 dark:text-amber-300">Отделов</p>
             </div>
-            <FiFilter className="text-3xl text-amber-500" />
+            <FiFilter className="text-3xl text-amber-500 dark:text-amber-400" />
           </div>
         </div>
       </div>
@@ -250,13 +252,13 @@ const Leaderboard = () => {
       <div className="card">
         <div className="flex flex-col md:flex-row gap-4">
           <div className="flex-1">
-            <label className="block text-sm font-medium text-gray-700 mb-2">
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
               Фильтр по отделу
             </label>
             <select
               value={filter}
               onChange={(e) => setFilter(e.target.value)}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white dark:bg-gray-700 dark:text-gray-100"
             >
               <option value="all">Все отделы</option>
               {departments.map(dept => (
@@ -266,13 +268,13 @@ const Leaderboard = () => {
           </div>
           
           <div className="flex-1">
-            <label className="block text-sm font-medium text-gray-700 mb-2">
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
               Период
             </label>
             <select
               value={selectedPeriod}
               onChange={(e) => setSelectedPeriod(e.target.value)}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white dark:bg-gray-700 dark:text-gray-100"
             >
               {periods.length === 0 ? (
                 <option value={selectedPeriod}>{selectedPeriod}</option>
@@ -329,61 +331,64 @@ const Leaderboard = () => {
 
       {/* Leaderboard Table */}
       <div className="card">
-        <h3 className="text-xl font-bold mb-6 text-business-navy">Рейтинг сотрудников по KPI</h3>
+        <h3 className="text-xl font-bold mb-6 text-business-navy dark:text-blue-200">Рейтинг сотрудников по KPI</h3>
         
         {filteredEmployees.length === 0 ? (
-          <div className="text-center py-8 text-gray-500">
+          <div className="text-center py-8 text-gray-500 dark:text-gray-400">
             Нет данных для отображения
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead className="bg-gray-50">
+            <table className="w-full min-w-[560px]">
+              <thead className="bg-gray-50 dark:bg-gray-700">
                 <tr>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-3 sm:px-6 py-2 sm:py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
                     Ранг
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-3 sm:px-6 py-2 sm:py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
                     Сотрудник
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-3 sm:px-6 py-2 sm:py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
                     Отдел
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    KPI за месяц
+                  <th className="px-3 sm:px-6 py-2 sm:py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                    KPI за период
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-3 sm:px-6 py-2 sm:py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                    Премия, %
+                  </th>
+                  <th className="px-3 sm:px-6 py-2 sm:py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
                     Показателей KPI
                   </th>
                 </tr>
               </thead>
-              <tbody className="bg-white divide-y divide-gray-200">
+              <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-600">
                 {filteredEmployees.map((employee, index) => (
-                  <tr key={employee._id} className="hover:bg-gray-50">
-                    <td className="px-6 py-4 whitespace-nowrap">
+                  <tr key={employee._id} className="hover:bg-gray-50 dark:hover:bg-gray-700/50">
+                    <td className="px-3 sm:px-6 py-3 sm:py-4 whitespace-nowrap">
                       <div className="flex items-center">
                         <span className="text-lg font-bold text-gray-900">
                           {getRankIcon(index + 1)}
                         </span>
                       </div>
                     </td>
-                    <td className="px-6 py-4">
+                    <td className="px-3 sm:px-6 py-3 sm:py-4">
                       <div>
-                        <div className="text-sm font-medium text-gray-900">{employee.name}</div>
-                        <div className="text-sm text-gray-500 break-words">{employee.position}</div>
+                        <div className="text-sm font-medium text-gray-900 dark:text-gray-100">{employee.name}</div>
+                        <div className="text-sm text-gray-500 dark:text-gray-400 break-words">{employee.position}</div>
                       </div>
                     </td>
-                    <td className="px-6 py-4">
-                      <span className="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-blue-100 text-blue-800">
+                    <td className="px-3 sm:px-6 py-3 sm:py-4">
+                      <span className="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-blue-100 text-blue-800 dark:bg-blue-900/50 dark:text-blue-200">
                         {employee.department || '(без отдела)'}
                       </span>
                     </td>
-                    <td className="px-6 py-4">
+                    <td className="px-3 sm:px-6 py-3 sm:py-4">
                       <div className="flex items-center">
-                        <span className={`text-lg font-bold ${getRatingColor(employee.kpiPercent || 0)}`}>
+                        <span className={`text-base sm:text-lg font-bold ${getRatingColor(employee.kpiPercent || 0)}`}>
                           {(employee.kpiPercent ?? 0).toFixed(1)}%
                         </span>
-                        <div className="ml-3 w-16 bg-gray-200 rounded-full h-2">
+                        <div className="ml-2 sm:ml-3 w-12 sm:w-16 bg-gray-200 rounded-full h-2 shrink-0">
                           <div 
                             className="bg-blue-600 h-2 rounded-full" 
                             style={{ width: `${Math.max(0, Math.min(100, employee.kpiPercent || 0))}%` }}
@@ -391,7 +396,12 @@ const Leaderboard = () => {
                         </div>
                       </div>
                     </td>
-                    <td className="px-6 py-4 text-sm text-gray-500">
+                    <td className="px-3 sm:px-6 py-3 sm:py-4">
+                      <span className="text-sm font-semibold text-green-700 dark:text-green-400">
+                        {getPremiumPercent(employee.kpiPercent ?? 0)}%
+                      </span>
+                    </td>
+                    <td className="px-3 sm:px-6 py-3 sm:py-4 text-sm text-gray-500 dark:text-gray-400">
                       {employee.metricsCount ?? 0}
                     </td>
                   </tr>
